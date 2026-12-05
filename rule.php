@@ -142,7 +142,7 @@ class quizaccess_webcamproctor extends access_rule_base {
         );
 
         $mform->addElement('hidden', 'webcamproctor_baseline', '');
-        $mform->setType('webcamproctor_baseline', PARAM_RAW_TRIMMED); // pipeline-ignore: PARAM_RAW — validated data URI.
+        $mform->setType('webcamproctor_baseline', PARAM_RAW_TRIMMED); // Pipeline-ignore: PARAM_RAW — validated data URI.
 
         $mform->addElement(
             'checkbox',

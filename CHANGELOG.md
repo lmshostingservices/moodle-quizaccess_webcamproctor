@@ -2,7 +2,14 @@
 
 All notable changes to this plugin will be documented in this file.
 
-## [v2.3.1] - 2026-11-27
+## 2.3.2 - 2026-12-05
+
+- First release on the LMS Labs store.
+- Moodle's code checker and PHPDoc checker now pass with no errors or warnings: comments, docblocks and variable names tidied, long lines wrapped. No change to what teachers or students see.
+- Added Moodle Plugin CI on GitHub, run on Moodle 4.5, 5.2 and 5.3 with PostgreSQL and MariaDB.
+- Tested on Moodle 4.5, 5.2 and 5.3. Nothing to do after upgrading.
+
+## 2.3.1 - 2026-11-27
 
 Release pipeline fixes. No feature changes.
 
@@ -21,7 +28,7 @@ Before installing v2.3.1 on such a site, reset the stored version (all data is k
 
 Then purge caches and run the upgrade. Sites on v2.2.4 or older upgrade normally.
 
-## [v2.3.0] - 2026-11-26
+## 2.3.0 - 2026-11-26
 
 Go-live readiness release. Tested on Moodle 4.5, 5.2 and 5.3.
 
@@ -53,32 +60,32 @@ Go-live readiness release. Tested on Moodle 4.5, 5.2 and 5.3.
 - Report and snapshot capabilities are marked as handling personal data.
 - Removed unused third-party library declaration.
 
-## [v2.2.4] - 2026-08-29
+## 2.2.4 - 2026-08-29
 
 ### Changed
 - RELEASE RECOVERY: Republished the reviewed authoritative source under a new immutable tag because the historical tag contained a different source tree. No functional changes.
 
-## [2.0.8] - 2025-12-22
+## 2.0.8 - 2025-12-22
 
 ### Changed
 - Added official Moodle 5.x compatibility declaration (`$plugin->supported = [400, 500]`)
 
 
 
-## [2.0.7] - 2025-12-20
+## 2.0.7 - 2025-12-20
 
 ### Changed
 - Migrated to centralized download architecture
 - Updated versioned ZIP filename
 
-## [2.0.0] - 2025-12-01
+## 2.0.0 - 2025-12-01
 
 ### Added
 - Enhanced webcam proctoring
 - AI-powered behavior analysis
 - Photo capture during quiz
 
-## [1.0.0] - 2025-06-01
+## 1.0.0 - 2025-06-01
 
 ### Added
 - Initial release

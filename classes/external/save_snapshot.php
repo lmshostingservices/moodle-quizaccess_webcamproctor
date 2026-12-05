@@ -44,7 +44,7 @@ class save_snapshot extends external_api {
             'attemptid' => new external_value(PARAM_INT, 'The quiz attempt ID'),
             // Data URI: image_validator checks its type, encoding and size before it is stored.
             'imagedata' => new external_value(
-                PARAM_RAW, // pipeline-ignore: PARAM_RAW — validated data URI.
+                PARAM_RAW, // Pipeline-ignore: PARAM_RAW — validated data URI.
                 'JPEG, PNG or WebP image as a base64 data URI'
             ),
             'imagesize' => new external_value(PARAM_INT, 'Image size in bytes', VALUE_DEFAULT, 0),
