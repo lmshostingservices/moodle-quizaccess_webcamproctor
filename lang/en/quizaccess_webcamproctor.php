@@ -22,7 +22,7 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-$string['ai_paused_notice'] = 'AI face matching is paused by the site administrator. Snapshots are kept for you to review but are not checked by AI.';
+$string['ai_paused_notice'] = 'The built-in face check is paused by the site administrator. Snapshots are kept for you to review but are not checked automatically.';
 $string['attempt_blocked'] = 'On hold';
 $string['attempt_clean'] = 'Verified';
 $string['attempt_details_for'] = 'Photos for {$a}';
@@ -33,9 +33,9 @@ $string['back_to_attempts'] = 'Back to all attempts';
 $string['baseline_photo'] = 'Baseline photo';
 $string['baseline_required'] = 'Take your verification photo with the camera before starting the quiz.';
 $string['blocksubmission'] = 'Put flagged attempts on hold';
-$string['blocksubmission_help'] = 'If enabled, when AI face matching flags an attempt, the student cannot continue or submit it until a teacher reviews the photos and releases it in the proctoring report. If disabled, flagged attempts carry on normally and are marked for review.
+$string['blocksubmission_help'] = 'If enabled, when the built-in face check flags an attempt, the student cannot continue or submit it until a teacher reviews the photos and releases it in the proctoring report. If disabled, flagged attempts carry on normally and are marked for review.
 
-No attempt is put on hold when AI face matching is paused, or when the face model could not run on the student\'s device.';
+No attempt is put on hold when the face check is paused, or when the face model could not run on the student\'s device.';
 $string['camera'] = 'Camera';
 $string['camera_dark'] = 'The picture is too dark or blank, or the camera is covered. Check your lighting and camera.';
 $string['camera_lost'] = 'Camera lost: proctoring interrupted';
@@ -68,18 +68,18 @@ $string['filter_clean'] = 'Verified';
 $string['filter_flagged'] = 'Flagged';
 $string['filter_pending'] = 'Not yet reviewed';
 $string['image_error'] = 'could not be checked';
-$string['image_unverified'] = 'not checked by AI';
+$string['image_unverified'] = 'not checked automatically';
 $string['mark_clean'] = 'Mark as verified';
 $string['mark_flagged'] = 'Mark as flagged';
 $string['maxcaptures'] = 'Maximum snapshots';
 $string['maxcaptures_help'] = 'The maximum number of snapshots to capture per attempt. Set to unlimited for continuous monitoring throughout the quiz.';
 $string['messageprovider:flaggedattempt'] = 'Quiz attempt flagged by webcam proctoring';
 $string['no_attempts'] = 'No proctored attempts yet.';
-$string['notice_ai'] = 'A face model built into this site runs in your browser and compares each snapshot with your baseline photo (AI face matching). Your photos are only sent to this Moodle site, never to another company. A low match flags the attempt for your teacher to review.';
-$string['notice_ai_paused'] = 'AI face matching is currently paused on this site. Your photos are only seen by staff.';
+$string['notice_ai'] = 'A face check built into this plugin runs in your browser. It uses an automated face model to compare each snapshot with your baseline photo. Your photos are only sent to this Moodle site, never to another company. A low match flags the attempt for your teacher to review.';
+$string['notice_ai_paused'] = 'The face check is currently paused on this site. Your photos are only seen by staff.';
 $string['notice_baseline'] = 'A baseline photo is taken now, before you start.';
 $string['notice_retention'] = 'Photos are kept for {$a->retention} and then deleted automatically.';
-$string['notice_review'] = 'Only staff who can view the proctoring report see your photos. A teacher makes any decision about your attempt, not the AI.';
+$string['notice_review'] = 'Only staff who can view the proctoring report see your photos. A teacher makes any decision about your attempt, not the face check.';
 $string['notice_rights'] = 'You can ask your institution for a copy of your photos or for them to be deleted.';
 $string['notice_snapshots'] = 'Snapshots are taken at random times, about every {$a->interval}, while your attempt is open.';
 $string['notification_body'] = '<p>A quiz attempt has been flagged for review.</p>
@@ -133,7 +133,7 @@ $string['reason_camera_lost'] = 'Camera stopped working during the attempt';
 $string['reason_low_confidence'] = 'Low face-match confidence';
 $string['reason_low_confidence_value'] = 'Face-match confidence ({$a}%) below the threshold';
 $string['reason_no_face'] = 'No face detected';
-$string['report_description'] = 'Review flagged attempts and compare captured images. AI scores are a guide only: check the photos before marking an attempt.';
+$string['report_description'] = 'Review flagged attempts and compare captured images. Match scores are a guide only: check the photos before marking an attempt.';
 $string['report_heading'] = 'Webcam proctoring report';
 $string['report_title'] = 'Proctoring report';
 $string['retention_never'] = 'Keep until deleted by hand';
@@ -141,12 +141,12 @@ $string['retention_never_short'] = 'until your institution deletes them';
 $string['reviewed_by'] = 'Reviewed by {$a->user} on {$a->time}';
 $string['sensitivitythreshold'] = 'Face match sensitivity';
 $string['sensitivitythreshold_help'] = 'The minimum face-match score for a snapshot to pass. Higher values flag more attempts for review.';
-$string['setting_facemodelheading'] = 'AI face matching';
+$string['setting_facemodelheading'] = 'Built-in face check';
 $string['setting_facemodelheading_desc'] = 'Faces are compared by an open-source face model (face-api, MIT licence) that ships inside this plugin and runs in each student\'s browser. Webcam photos are only sent to this Moodle site and are never sent to another service. If the model cannot run on a student\'s device, the photos are kept for staff to check and the attempt is not flagged automatically.';
-$string['setting_paused'] = 'Pause AI face matching';
-$string['setting_paused_desc'] = 'Stop AI face matching on the whole site. Photos are still taken and kept for staff review, but no attempt is flagged or put on hold automatically. Use this if the AI is not working as intended (EU AI Act Article 26(5)).';
-$string['setting_responsibleaiheading'] = 'Responsible AI';
-$string['setting_responsibleaiheading_desc'] = 'Webcam proctoring is a high-risk AI use under the EU AI Act (Annex III, point 3(d)). These settings help deployers keep human oversight and limit how long photos are kept.';
+$string['setting_paused'] = 'Pause the face check';
+$string['setting_paused_desc'] = 'Stop the built-in face check on the whole site. Photos are still taken and kept for staff review, but no attempt is flagged or put on hold automatically. Use this if the face check is not working as intended (EU AI Act Article 26(5)).';
+$string['setting_responsibleaiheading'] = 'Responsible use';
+$string['setting_responsibleaiheading_desc'] = 'Webcam proctoring with automated face matching is a high-risk use under the EU AI Act (Annex III, point 3(d)). These settings help deployers keep human oversight and limit how long photos are kept.';
 $string['setting_retentiondays'] = 'Keep photos for';
 $string['setting_retentiondays_desc'] = 'Webcam photos older than this are deleted by a nightly task. Review results are kept. Students are told this period before they agree.';
 $string['snapshot_failed'] = 'Snapshot could not be sent. Proctoring continues.';
@@ -177,4 +177,4 @@ $string['webcamproctor:manageattempts'] = 'Review and release proctored attempts
 $string['webcamproctor:viewreport'] = 'View webcam proctoring reports';
 $string['webcamproctor:viewverifyid'] = 'View Verify ID photos in proctoring reports';
 $string['webcamproctoring'] = 'Enable webcam proctoring';
-$string['webcamproctoring_help'] = 'If enabled, students agree to proctoring and take a baseline photo before starting. Snapshots are taken during the attempt and compared with the baseline by AI face matching that runs in the student\'s browser; photos are only sent to this Moodle site. Attempts with a low match are flagged for a teacher to review in the proctoring report.';
+$string['webcamproctoring_help'] = 'If enabled, students agree to proctoring and take a baseline photo before starting. Snapshots are taken during the attempt and compared with the baseline by a face check built into the plugin, which runs in the student\'s browser; photos are only sent to this Moodle site. Attempts with a low match are flagged for a teacher to review in the proctoring report.';
