@@ -21,6 +21,7 @@ use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use quizaccess_webcamproctor\local\image_validator;
+use quizaccess_webcamproctor\local\manager;
 use stdClass;
 
 /**
@@ -88,6 +89,11 @@ class save_snapshot extends external_api {
         }
         if (!in_array($quizattempt->state, [\mod_quiz\quiz_attempt::IN_PROGRESS, \mod_quiz\quiz_attempt::OVERDUE])) {
             return self::result(false, 'attemptclosed');
+        }
+
+        if (manager::is_quiz_attempt_held((int) $quizattempt->id, (int) $USER->id)) {
+            // The attempt is paused for teacher review: no more photos until it is released.
+            return self::result(false, 'onhold');
         }
 
         if ($params['event'] === 'cameralost') {

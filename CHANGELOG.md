@@ -2,6 +2,15 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## 2.3.3 - 2026-12-17
+
+- Fixed: an attempt on hold for teacher review could still be submitted from a page that was already open (for example the summary page's "Submit all and finish"). Held attempts can no longer be saved or submitted until a teacher releases them.
+- Fixed: students were not told when their attempt was put on hold. Within about 15 seconds of the hold, the webcam badge says "Your attempt is on hold", a message explains what to do, and the camera turns off.
+- No more snapshots are taken while an attempt is on hold.
+- Proctoring report: "View photos" now jumps to that learner's photos, which are headed with the learner's name. The flagged-attempt notification links straight to them. The quiz description no longer sits above the report.
+- The webcam badge now sits at the bottom left, so it no longer covers Moodle's help button.
+- Tested on Moodle 5.3.2+. Nothing to do after upgrading.
+
 ## 2.3.2 - 2026-12-05
 
 - First release on the LMS Labs store.

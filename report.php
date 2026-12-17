@@ -59,6 +59,8 @@ $PAGE->set_url($baseurl, ['filter' => $filter]);
 $PAGE->set_title(get_string('report_title', $component));
 $PAGE->set_heading(format_string($course->fullname, true, ['context' => $context]));
 $PAGE->navbar->add(get_string('report_title', $component));
+// The quiz description is for students; it only pushes the report down the page.
+$PAGE->activityheader->set_description('');
 
 // Review actions.
 if ($action && $proctorattemptid) {
@@ -317,7 +319,7 @@ if (empty($attempts)) {
         ) : '-';
 
         $actions = [html_writer::link(
-            new moodle_url($baseurl, ['attemptid' => $attempt->attemptid]),
+            new moodle_url($baseurl, ['attemptid' => $attempt->attemptid], 'webcamproctor-attempt-details'),
             get_string('view_all', $component),
             ['class' => 'btn btn-sm btn-secondary']
         )];
@@ -371,7 +373,13 @@ if (empty($attempts)) {
 if ($attemptid) {
     $proctorattempt = $DB->get_record('quizaccess_webcamproctor_attempts', ['attemptid' => $attemptid, 'quizid' => $quiz->id]);
     if ($proctorattempt) {
-        echo $OUTPUT->heading(get_string('attempt_details', $component), 3);
+        $student = $DB->get_record('user', ['id' => $proctorattempt->userid]);
+        echo $OUTPUT->heading(
+            get_string('attempt_details_for', $component, $student ? fullname($student) : ''),
+            3,
+            'mt-4',
+            'webcamproctor-attempt-details'
+        );
         $images = $DB->get_records('quizaccess_webcamproctor_images', ['attemptid' => $proctorattempt->id], 'timecreated ASC');
         $cards = '';
         foreach ($images as $image) {

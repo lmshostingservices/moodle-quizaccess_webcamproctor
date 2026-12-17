@@ -286,7 +286,7 @@ class process_image extends \core\task\adhoc_task {
             $a->reporturl = (new \moodle_url('/mod/quiz/accessrule/webcamproctor/report.php', [
                 'id' => $cm->id,
                 'attemptid' => $attempt->attemptid,
-            ]))->out(false);
+            ], 'webcamproctor-attempt-details'))->out(false);
 
             $subject = get_string(
                 'notification_subject',

@@ -209,6 +209,25 @@ class manager {
     }
 
     /**
+     * Whether one quiz attempt is on hold for teacher review, with holds turned on for its quiz.
+     *
+     * @param int $attemptid The quiz_attempts id.
+     * @param int $userid The user who owns the attempt.
+     * @return bool
+     */
+    public static function is_quiz_attempt_held(int $attemptid, int $userid): bool {
+        global $DB;
+        $sql = "SELECT 1
+                  FROM {quizaccess_webcamproctor_attempts} pa
+                  JOIN {quizaccess_webcamproctor} s ON s.quizid = pa.quizid
+                 WHERE pa.attemptid = :attemptid
+                   AND pa.userid = :userid
+                   AND pa.submissionblocked = 1
+                   AND s.blocksubmission = 1";
+        return $DB->record_exists_sql($sql, ['attemptid' => $attemptid, 'userid' => $userid]);
+    }
+
+    /**
      * Bootstrap 5 attribute prefix for the running Moodle version (5.0 and later use data-bs-*).
      *
      * @return string Either 'data-bs-' or 'data-'.

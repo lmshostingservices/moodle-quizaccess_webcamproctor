@@ -36,7 +36,8 @@
 
 .webcamproctor-indicator {
     position: fixed;
-    right: 1rem;
+    /* Bottom left, so the badge never covers the page footer and help button at the bottom right. */
+    inset-inline-start: 1rem;
     bottom: 1rem;
     z-index: 1040;
     display: flex;

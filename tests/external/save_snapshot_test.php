@@ -17,6 +17,7 @@
 namespace quizaccess_webcamproctor\external;
 
 use core_external\external_api;
+use quizaccess_webcamproctor\local\manager;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -104,5 +105,23 @@ final class save_snapshot_test extends \quizaccess_webcamproctor\base_testcase {
         $this->assertFalse(get_attempt_status::execute($attempt->id)['success']);
         $this->setUser($this->teacher);
         $this->assertTrue(get_attempt_status::execute($attempt->id)['success']);
+    }
+
+    public function test_held_attempt_takes_no_more_snapshots(): void {
+        global $DB;
+        $this->create_proctored_quiz(['webcamproctor_blocksubmission' => 1]);
+        $attempt = $this->start_attempt($this->student);
+        $record = $this->add_baseline($attempt);
+        $DB->set_field('quizaccess_webcamproctor_attempts', 'submissionblocked', 1, ['id' => $record->id]);
+
+        $this->assertTrue(manager::is_quiz_attempt_held($attempt->id, $this->student->id));
+        $this->assertFalse(manager::is_quiz_attempt_held($attempt->id, $this->student2->id));
+        $this->assertEquals('onhold', $this->save($attempt->id, $this->jpeg())['message']);
+        $this->assertTrue(get_attempt_status::execute($attempt->id)['blocked']);
+
+        // Turning holds off for the quiz releases the attempt.
+        $DB->set_field('quizaccess_webcamproctor', 'blocksubmission', 0, ['quizid' => $this->quiz->id]);
+        $this->assertFalse(manager::is_quiz_attempt_held($attempt->id, $this->student->id));
+        $this->assertTrue($this->save($attempt->id, $this->jpeg())['success']);
     }
 }

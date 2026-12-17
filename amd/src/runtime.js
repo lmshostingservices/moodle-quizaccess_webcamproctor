@@ -22,11 +22,13 @@
  */
 
 import Ajax from 'core/ajax';
+import {addNotification} from 'core/notification';
 import {getString} from 'core/str';
 
 const SNAPSHOT_WIDTH = 240;
 const SNAPSHOT_HEIGHT = 180;
 const MAX_CAMERA_RETRIES = 3;
+const STATUS_CHECK_DELAY = 15000;
 
 let config = {};
 let stream = null;
@@ -35,6 +37,7 @@ let canvas = null;
 let timer = null;
 let indicator = null;
 let retries = 0;
+let held = false;
 
 /**
  * Show a status in the proctoring badge.
@@ -77,6 +80,54 @@ const send = (imagedata, event) => Ajax.call([{
 const limitReached = () => config.maxcaptures > 0 && config.snapshotcount >= config.maxcaptures;
 
 /**
+ * Stop the camera and any pending snapshot.
+ */
+const stop = () => {
+    if (timer) {
+        clearTimeout(timer);
+        timer = null;
+    }
+    if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+    }
+};
+
+/**
+ * Stop proctoring and tell the student that the attempt is on hold for teacher review.
+ */
+const putOnHold = async() => {
+    if (held) {
+        return;
+    }
+    held = true;
+    stop();
+    setIndicator('error', 'proctoring_onhold');
+    addNotification({
+        message: await getString('proctoring_onhold_message', 'quizaccess_webcamproctor'),
+        type: 'error',
+    });
+};
+
+/**
+ * Ask the server whether a teacher hold has been placed on the attempt.
+ */
+const checkStatus = () => {
+    if (held) {
+        return;
+    }
+    Ajax.call([{
+        methodname: 'quizaccess_webcamproctor_get_attempt_status',
+        args: {attemptid: config.attemptid},
+    }])[0].then((response) => {
+        if (response.success && response.blocked) {
+            putOnHold();
+        }
+        return response;
+    }).catch(() => null);
+};
+
+/**
  * Take and upload one snapshot.
  */
 const capture = () => {
@@ -93,6 +144,10 @@ const capture = () => {
         if (response.success) {
             config.snapshotcount++;
             setIndicator(response.flagged ? 'warning' : 'active', 'proctoring_active_count', config.snapshotcount);
+            // The photo is checked in the background: look again once that has had time to finish.
+            setTimeout(checkStatus, STATUS_CHECK_DELAY);
+        } else if (response.message === 'onhold') {
+            putOnHold();
         }
         return response;
     }).catch(() => {
@@ -106,6 +161,9 @@ const capture = () => {
  * @param {Number} delay Milliseconds until the next snapshot.
  */
 const schedule = (delay) => {
+    if (held) {
+        return;
+    }
     if (limitReached()) {
         setIndicator('active', 'proctoring_complete', config.snapshotcount);
         return;
@@ -118,23 +176,12 @@ const schedule = (delay) => {
 };
 
 /**
- * Stop the camera and any pending snapshot.
- */
-const stop = () => {
-    if (timer) {
-        clearTimeout(timer);
-        timer = null;
-    }
-    if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-        stream = null;
-    }
-};
-
-/**
  * Start the camera, retrying a few times before reporting that it was lost.
  */
 const startCamera = async() => {
+    if (held) {
+        return;
+    }
     stop();
     try {
         stream = await navigator.mediaDevices.getUserMedia({
