@@ -2,6 +2,12 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## 2.4.2 - 2026-12-18
+
+- A learner whose attempt is on hold is now sent back to the quiz page with a plain message. Before, the quiz showed its error page with raw HTML in the text.
+- The report shows Verify ID results in Verify ID's own words, such as "Pending Review" and "Verified", instead of status codes.
+- Tested with AI Verify ID 4.0.0. Nothing to do after upgrading.
+
 ## 2.4.1 - 2026-12-18
 
 - Wording only: the plugin now calls its face matching the "built-in face check" everywhere, so learners and staff can see it is part of the plugin, not an outside AI service. The learner notice still says an automated face model compares the photos. Photos that were not compared are now shown as "not checked automatically". The admin heading "Responsible AI" is now "Responsible use".

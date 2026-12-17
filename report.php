@@ -113,10 +113,24 @@ function quizaccess_webcamproctor_verifyid_for_users(array $userids): array {
     $result = [];
     foreach ($DB->get_records_select('verifyid_attempts', "userid $insql", $params, 'userid ASC, id DESC') as $record) {
         if (!isset($result[$record->userid])) {
+            $record->statuslabel = quizaccess_webcamproctor_verifyid_status($record->status);
             $result[$record->userid] = $record;
         }
     }
     return $result;
+}
+
+/**
+ * Show a Verify ID status with that plugin's own wording, such as "Pending Review".
+ *
+ * @param string $status The status stored by mod_verifyid.
+ * @return string A readable label.
+ */
+function quizaccess_webcamproctor_verifyid_status(string $status): string {
+    if (get_string_manager()->string_exists('status_' . $status, 'mod_verifyid')) {
+        return get_string('status_' . $status, 'mod_verifyid');
+    }
+    return ucfirst($status);
 }
 
 /**
@@ -160,7 +174,7 @@ if ($download === 'csv') {
             $row->submissionblocked ? get_string('yes') : get_string('no')];
         if ($showverifyid) {
             $vi = $verifyid[$row->userid] ?? null;
-            $line[] = $vi ? $vi->status : get_string('verifyid_not_completed', $component);
+            $line[] = $vi ? $vi->statuslabel : get_string('verifyid_not_completed', $component);
             $line[] = ($vi && $vi->similarity !== null) ? $vi->similarity . '%' : '';
         }
         $csv->add_data($line);
@@ -357,7 +371,7 @@ if (empty($attempts)) {
             $attempt->lowestconfidence !== null ? get_string('percents', 'moodle', (int) $attempt->lowestconfidence) : '-'];
         if ($showverifyid) {
             $vi = $verifyid[$attempt->userid] ?? null;
-            $row[] = $vi ? s($vi->status) . ($vi->similarity !== null ? ' (' . (int) $vi->similarity . '%)' : '') :
+            $row[] = $vi ? s($vi->statuslabel) . ($vi->similarity !== null ? ' (' . (int) $vi->similarity . '%)' : '') :
                 get_string('verifyid_not_completed', $component);
         }
         array_push($row, $baseline, $snapshothtml, implode(' ', $actions));
@@ -424,7 +438,7 @@ if ($attemptid) {
                         $facts[] = get_string($key, $component, (int) $vi->$field);
                     }
                 }
-                echo html_writer::tag('p', s($vi->status) . ($facts ? ' · ' . implode(' · ', $facts) : ''));
+                echo html_writer::tag('p', s($vi->statuslabel) . ($facts ? ' · ' . implode(' · ', $facts) : ''));
                 $photos = '';
                 if (!empty($vi->selfie)) {
                     $photos .= quizaccess_webcamproctor_thumbnail(

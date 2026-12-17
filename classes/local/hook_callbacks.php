@@ -27,11 +27,14 @@ use core\hook\after_config;
  */
 class hook_callbacks {
     /**
-     * Stop a held attempt being saved or submitted.
+     * Stop a held attempt being opened, saved or submitted.
      *
      * The quiz only asks access rules before it shows the attempt and summary pages. Answers and
      * "Submit all and finish" are posted to processattempt.php, which does not ask them, so a page
      * opened before the hold could still submit the attempt. This closes that gap.
+     *
+     * On the attempt and summary pages the quiz would show the hold as an error with raw HTML in
+     * it, so the learner is sent back to the quiz page with a plain message instead.
      *
      * @param after_config $hook The hook.
      */
@@ -41,7 +44,8 @@ class hook_callbacks {
         if (during_initial_install() || !empty($CFG->upgraderunning) || CLI_SCRIPT || AJAX_SCRIPT) {
             return;
         }
-        if ($SCRIPT !== '/mod/quiz/processattempt.php' || !isloggedin()) {
+        $scripts = ['/mod/quiz/processattempt.php', '/mod/quiz/attempt.php', '/mod/quiz/summary.php'];
+        if (!in_array($SCRIPT, $scripts, true) || !isloggedin()) {
             return;
         }
         $attemptid = optional_param('attempt', 0, PARAM_INT);
@@ -50,6 +54,7 @@ class hook_callbacks {
         }
         $cmid = optional_param('cmid', 0, PARAM_INT);
         $url = $cmid ? new \moodle_url('/mod/quiz/view.php', ['id' => $cmid]) : new \moodle_url('/my/');
-        throw new \moodle_exception('submission_blocked', 'quizaccess_webcamproctor', $url);
+        redirect($url, get_string('submission_blocked', 'quizaccess_webcamproctor'), null,
+            \core\output\notification::NOTIFY_WARNING);
     }
 }
