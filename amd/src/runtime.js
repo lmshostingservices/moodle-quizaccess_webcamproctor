@@ -56,6 +56,14 @@ const setIndicator = async(state, key, param) => {
 };
 
 /**
+ * Pick the singular string for a count of one, so the badge never says "1 snapshots".
+ *
+ * @param {String} key Language string key for the plural.
+ * @returns {String} The key to use for the current snapshot count.
+ */
+const countKey = (key) => (config.snapshotcount === 1 ? key + '_one' : key);
+
+/**
  * Call the snapshot web service.
  *
  * @param {String} imagedata The data URI, or an empty string for an event.
@@ -143,7 +151,7 @@ const capture = () => {
     send(canvas.toDataURL('image/jpeg', 0.7), '').then((response) => {
         if (response.success) {
             config.snapshotcount++;
-            setIndicator(response.flagged ? 'warning' : 'active', 'proctoring_active_count', config.snapshotcount);
+            setIndicator(response.flagged ? 'warning' : 'active', countKey('proctoring_active_count'), config.snapshotcount);
             // The photo is checked in the background: look again once that has had time to finish.
             setTimeout(checkStatus, STATUS_CHECK_DELAY);
         } else if (response.message === 'onhold') {
@@ -165,7 +173,7 @@ const schedule = (delay) => {
         return;
     }
     if (limitReached()) {
-        setIndicator('active', 'proctoring_complete', config.snapshotcount);
+        setIndicator('active', countKey('proctoring_complete'), config.snapshotcount);
         return;
     }
     timer = setTimeout(() => {

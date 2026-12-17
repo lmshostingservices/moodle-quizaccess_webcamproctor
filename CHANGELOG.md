@@ -2,6 +2,12 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## 2.3.4 - 2026-12-17
+
+- Proctoring report: the Snapshots column shows the number on its own, and Lowest match shows just the percentage (no more "1 snapshots" or a repeated "Match confidence" label in every row).
+- The webcam badge says "1 snapshot" instead of "1 snapshots".
+- Nothing to do after upgrading.
+
 ## 2.3.3 - 2026-12-17
 
 - Fixed: an attempt on hold for teacher review could still be submitted from a page that was already open (for example the summary page's "Submit all and finish"). Held attempts can no longer be saved or submitted until a teacher releases them.

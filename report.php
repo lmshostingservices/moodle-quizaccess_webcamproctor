@@ -355,8 +355,8 @@ if (empty($attempts)) {
             ]), 'small text-muted');
         }
 
-        $row = [fullname($attempt), $status, get_string('snapshot_count', $component, $attempt->snapshotcount),
-            $attempt->lowestconfidence !== null ? get_string('confidence_score', $component, $attempt->lowestconfidence) : '-'];
+        $row = [fullname($attempt), $status, (int) $attempt->snapshotcount,
+            $attempt->lowestconfidence !== null ? get_string('percents', 'moodle', (int) $attempt->lowestconfidence) : '-'];
         if ($showverifyid) {
             $vi = $verifyid[$attempt->userid] ?? null;
             $row[] = $vi ? s($vi->status) . ($vi->similarity !== null ? ' (' . (int) $vi->similarity . '%)' : '') :
