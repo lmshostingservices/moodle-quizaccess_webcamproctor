@@ -6,6 +6,7 @@ All notable changes to this plugin will be documented in this file.
 
 - Proctoring report: the Snapshots column shows the number on its own, and Lowest match shows just the percentage (no more "1 snapshots" or a repeated "Match confidence" label in every row).
 - The webcam badge says "1 snapshot" instead of "1 snapshots".
+- Selecting a photo in the report now shows it large (up to 640 pixels wide) instead of barely bigger than the thumbnail.
 - Nothing to do after upgrading.
 
 ## 2.3.3 - 2026-12-17

@@ -93,6 +93,13 @@
     max-height: 120px;
 }
 
+/* Photos are small (320 x 240), so scale them up to fill the viewer. */
+.webcamproctor-image-large {
+    width: 100%;
+    max-width: 640px;
+    border-radius: 0.5rem;
+}
+
 .webcamproctor-image-gallery {
     display: flex;
     flex-wrap: wrap;

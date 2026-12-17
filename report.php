@@ -466,7 +466,7 @@ echo html_writer::div(
             html_writer::div(html_writer::tag('h5', '', ['class' => 'modal-title', 'id' => 'webcamproctor-image-title']) .
                 $closebutton, 'modal-header') .
             html_writer::div(
-                html_writer::img('', '', ['id' => 'webcamproctor-image-large', 'class' => 'img-fluid']),
+                html_writer::img('', '', ['id' => 'webcamproctor-image-large', 'class' => 'img-fluid webcamproctor-image-large']),
                 'modal-body text-center'
             ),
             'modal-content'
