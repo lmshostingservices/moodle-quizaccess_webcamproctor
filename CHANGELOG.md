@@ -2,6 +2,11 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## 2.4.3 - 2026-12-18
+
+- Wording only: the companion activity is now called "Verify ID" everywhere (it was "AI Verify ID"), including the quiz setting "Show Verify ID results" and the report heading "Verify ID comparison".
+- No settings or data change. Nothing to do after upgrading.
+
 ## 2.4.2 - 2026-12-18
 
 - A learner whose attempt is on hold is now sent back to the quiz page with a plain message. Before, the quiz showed its error page with raw HTML in the text.

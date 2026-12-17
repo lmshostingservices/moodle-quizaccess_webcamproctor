@@ -9,7 +9,7 @@
         <FIELD NAME="snapshotinterval" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="60" SEQUENCE="false" COMMENT="Seconds between snapshots"/>
         <FIELD NAME="sensitivitythreshold" TYPE="int" LENGTH="3" NOTNULL="true" DEFAULT="70" SEQUENCE="false" COMMENT="Face match threshold percentage 0-100"/>
         <FIELD NAME="blocksubmission" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = block quiz submission on verification failure"/>
-        <FIELD NAME="verifyidintegration" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = compare with AI Verify ID results"/>
+        <FIELD NAME="verifyidintegration" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = compare with Verify ID results"/>
         <FIELD NAME="notifyteacher" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 = notify course teachers on flag"/>
         <FIELD NAME="notifyadmin" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="1 = notify site admins on flag"/>
         <FIELD NAME="ccemails" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Comma-separated CC email addresses"/>

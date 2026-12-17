@@ -10,7 +10,7 @@ Before a proctored quiz starts, students read a plain-language notice about what
 
 If the administrator pauses the face check, or the face model cannot run on a learner's device, photos are stored as "not checked automatically" and nobody is flagged.
 
-Features: per-quiz settings (interval, threshold, maximum snapshots, hold, notifications), teacher report with photo pop-up, CSV export, optional AI Verify ID columns, backup and restore of settings, privacy export and deletion of photos, and automatic deletion of photos after a retention period.
+Features: per-quiz settings (interval, threshold, maximum snapshots, hold, notifications), teacher report with photo pop-up, CSV export, optional Verify ID columns, backup and restore of settings, privacy export and deletion of photos, and automatic deletion of photos after a retention period.
 
 Supports Moodle 4.5 to 5.3.
 
