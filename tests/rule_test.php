@@ -64,10 +64,16 @@ final class rule_test extends base_testcase {
         $this->assertArrayHasKey('webcamproctor_camera', $errors);
         $this->assertNull(manager::take_pending_baseline($this->quiz->id));
 
+        // The browser found no face in the photo.
         $errors = $rule->validate_preflight_check(['webcamproctor_consent_check' => 1,
-            'webcamproctor_baseline' => $this->jpeg()], [], [], null);
+            'webcamproctor_baseline' => $this->jpeg(), 'webcamproctor_baselineface' => 'noface'], [], [], null);
+        $this->assertArrayHasKey('webcamproctor_camera', $errors);
+
+        $errors = $rule->validate_preflight_check(['webcamproctor_consent_check' => 1,
+            'webcamproctor_baseline' => $this->jpeg(), 'webcamproctor_baselineface' => $this->face(2)], [], [], null);
         $this->assertEmpty($errors);
-        $this->assertNotNull(manager::take_pending_baseline($this->quiz->id));
+        [, $face] = manager::take_pending_baseline($this->quiz->id);
+        $this->assertEquals(manager::clean_descriptor($this->face(2)), $face);
     }
 
     public function test_baseline_saved_when_attempt_page_loads(): void {

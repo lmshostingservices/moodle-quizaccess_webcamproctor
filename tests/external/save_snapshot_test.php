@@ -39,10 +39,11 @@ final class save_snapshot_test extends \quizaccess_webcamproctor\base_testcase {
      * @param int $attemptid Quiz attempt id.
      * @param string $image Data URI.
      * @param string $event Event name.
+     * @param string $face Face description made in the browser.
      * @return array
      */
-    private function save(int $attemptid, string $image, string $event = ''): array {
-        $result = save_snapshot::execute($attemptid, $image, strlen($image), $event);
+    private function save(int $attemptid, string $image, string $event = '', string $face = ''): array {
+        $result = save_snapshot::execute($attemptid, $image, strlen($image), $event, $face);
         return external_api::clean_returnvalue(save_snapshot::execute_returns(), $result);
     }
 
@@ -56,10 +57,27 @@ final class save_snapshot_test extends \quizaccess_webcamproctor\base_testcase {
         $result = $this->save($attempt->id, $this->jpeg());
         $this->assertTrue($result['success']);
         $this->assertEquals(1, $DB->get_field('quizaccess_webcamproctor_attempts', 'snapshotcount', ['id' => $record->id]));
-        $this->assertCount(1, \core\task\manager::get_adhoc_tasks('\\quizaccess_webcamproctor\\task\\process_image'));
+        // Checked straight away: no face description from the browser, so kept for people to check.
+        $status = $DB->get_field('quizaccess_webcamproctor_images', 'processstatus', ['id' => $result['imageid']]);
+        $this->assertEquals('unverified', $status);
+        $this->assertCount(0, \core\task\manager::get_adhoc_tasks('\\quizaccess_webcamproctor\\task\\process_image'));
 
         // Rate limited.
         $this->assertEquals('ratelimited', $this->save($attempt->id, $this->jpeg())['message']);
+    }
+
+    public function test_snapshot_of_someone_else_is_flagged_at_once(): void {
+        global $DB;
+        $this->create_proctored_quiz(['webcamproctor_blocksubmission' => 1]);
+        $attempt = $this->start_attempt($this->student);
+        $record = $this->add_baseline($attempt, $this->face(1));
+
+        $result = $this->save($attempt->id, $this->jpeg(), '', $this->face(7));
+        $this->assertTrue($result['success']);
+        $this->assertTrue($result['flagged']);
+        $record = $DB->get_record('quizaccess_webcamproctor_attempts', ['id' => $record->id]);
+        $this->assertEquals('flagged', $record->status);
+        $this->assertEquals(1, $record->submissionblocked);
     }
 
     public function test_save_snapshot_rejects_bad_requests(): void {

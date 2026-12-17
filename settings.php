@@ -26,32 +26,9 @@ defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
     $settings->add(new admin_setting_heading(
-        'quizaccess_webcamproctor/serviceheading',
-        get_string('setting_serviceheading', 'quizaccess_webcamproctor'),
-        get_string('setting_serviceheading_desc', 'quizaccess_webcamproctor')
-    ));
-
-    $settings->add(new admin_setting_configtext(
-        'quizaccess_webcamproctor/apiurl',
-        get_string('setting_apiurl', 'quizaccess_webcamproctor'),
-        get_string('setting_apiurl_desc', 'quizaccess_webcamproctor'),
-        '',
-        PARAM_URL
-    ));
-
-    $settings->add(new admin_setting_configpasswordunmask(
-        'quizaccess_webcamproctor/apikey',
-        get_string('setting_apikey', 'quizaccess_webcamproctor'),
-        get_string('setting_apikey_desc', 'quizaccess_webcamproctor'),
-        ''
-    ));
-
-    $settings->add(new admin_setting_configtext(
-        'quizaccess_webcamproctor/processorname',
-        get_string('setting_processorname', 'quizaccess_webcamproctor'),
-        get_string('setting_processorname_desc', 'quizaccess_webcamproctor'),
-        '',
-        PARAM_TEXT
+        'quizaccess_webcamproctor/facemodelheading',
+        get_string('setting_facemodelheading', 'quizaccess_webcamproctor'),
+        get_string('setting_facemodelheading_desc', 'quizaccess_webcamproctor')
     ));
 
     $settings->add(new admin_setting_heading(

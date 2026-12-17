@@ -19,7 +19,7 @@ namespace quizaccess_webcamproctor\local;
 use stdClass;
 
 /**
- * Shared proctoring logic: baselines, site settings and attempt holds.
+ * Shared proctoring logic: baselines, face comparison, site settings and attempt holds.
  *
  * @package   quizaccess_webcamproctor
  * @copyright 2026 LMS Labs
@@ -41,34 +41,82 @@ class manager {
         return (bool) get_config('quizaccess_webcamproctor', 'paused');
     }
 
+    /** @var int Numbers in a face description made by the bundled face model. */
+    const DESCRIPTOR_LENGTH = 128;
+
+    /** @var float Face distance at or below which the match is 100%. */
+    const DISTANCE_SAME = 0.35;
+
+    /** @var float Face distance at or above which the match is 0%. */
+    const DISTANCE_DIFFERENT = 0.8;
+
+    /** @var string Name of the face model, recorded with every result. */
+    const MODEL_NAME = 'face-api 1.7.15 (tiny face detector, 128-number face description), in the browser';
+
     /**
-     * The face-matching service URL and key, or null when none is configured.
+     * Check a face description sent by the browser.
      *
-     * Falls back to the local_moodlesupport settings used by earlier releases.
-     *
-     * @return array|null [url, key]
+     * @param string $value JSON list of numbers, 'noface', or empty.
+     * @return string|null Clean JSON list, 'noface', or null when there is no usable description.
      */
-    public static function get_api(): ?array {
-        $url = get_config('quizaccess_webcamproctor', 'apiurl');
-        $key = get_config('quizaccess_webcamproctor', 'apikey');
-        if (empty($url) || empty($key)) {
-            $url = get_config('local_moodlesupport', 'apiurl');
-            $key = get_config('local_moodlesupport', 'apikey');
+    public static function clean_descriptor(string $value): ?string {
+        $value = trim($value);
+        if ($value === 'noface') {
+            return 'noface';
         }
-        if (empty($url) || empty($key)) {
+        if ($value === '' || strlen($value) > 4000) {
             return null;
         }
-        return [$url, $key];
+        $numbers = json_decode($value, true);
+        if (!is_array($numbers) || count($numbers) !== self::DESCRIPTOR_LENGTH) {
+            return null;
+        }
+        $clean = [];
+        foreach ($numbers as $number) {
+            if (!is_int($number) && !is_float($number)) {
+                return null;
+            }
+            if (!is_finite((float) $number) || abs($number) > 10) {
+                return null;
+            }
+            $clean[] = round((float) $number, 5);
+        }
+        return json_encode($clean);
     }
 
     /**
-     * Name of the face-matching provider, as shown to students.
+     * Compare two face descriptions.
      *
-     * @return string
+     * @param string $baseline Clean JSON list for the baseline photo.
+     * @param string $snapshot Clean JSON list for the snapshot.
+     * @return array [distance, confidence 0-100]
      */
-    public static function get_processor_name(): string {
-        $name = trim((string) get_config('quizaccess_webcamproctor', 'processorname'));
-        return $name !== '' ? $name : get_string('processor_default', 'quizaccess_webcamproctor');
+    public static function compare_descriptors(string $baseline, string $snapshot): array {
+        $a = json_decode($baseline, true);
+        $b = json_decode($snapshot, true);
+        $sum = 0.0;
+        for ($i = 0; $i < self::DESCRIPTOR_LENGTH; $i++) {
+            $diff = (float) $a[$i] - (float) $b[$i];
+            $sum += $diff * $diff;
+        }
+        $distance = sqrt($sum);
+        $share = (self::DISTANCE_DIFFERENT - $distance) / (self::DISTANCE_DIFFERENT - self::DISTANCE_SAME);
+        $confidence = (int) round(100 * max(0, min(1, $share)));
+        return [round($distance, 4), $confidence];
+    }
+
+    /**
+     * The face description of an attempt's baseline photo, if one was made.
+     *
+     * @param stdClass $baseline The baseline image record.
+     * @return string|null
+     */
+    public static function baseline_descriptor(stdClass $baseline): ?string {
+        $result = json_decode((string) $baseline->processresult, true);
+        if (!is_array($result) || empty($result['descriptor'])) {
+            return null;
+        }
+        return self::clean_descriptor(json_encode($result['descriptor']));
     }
 
     /**
@@ -86,22 +134,23 @@ class manager {
      *
      * @param int $quizid The quiz id.
      * @param string $image The validated data URI.
+     * @param string|null $descriptor Clean face description from the browser, if any.
      */
-    public static function store_pending_baseline(int $quizid, string $image): void {
+    public static function store_pending_baseline(int $quizid, string $image, ?string $descriptor = null): void {
         global $SESSION;
         if (empty($SESSION->{self::SESSION_KEY}) || !is_array($SESSION->{self::SESSION_KEY})) {
             $SESSION->{self::SESSION_KEY} = [];
         }
-        $SESSION->{self::SESSION_KEY}[$quizid] = ['image' => $image, 'time' => time()];
+        $SESSION->{self::SESSION_KEY}[$quizid] = ['image' => $image, 'descriptor' => $descriptor, 'time' => time()];
     }
 
     /**
      * Take the pending baseline for a quiz out of the session.
      *
      * @param int $quizid The quiz id.
-     * @return string|null The data URI, or null if there is none or it has expired.
+     * @return array|null [data URI, face description or null], or null if there is none or it has expired.
      */
-    public static function take_pending_baseline(int $quizid): ?string {
+    public static function take_pending_baseline(int $quizid): ?array {
         global $SESSION;
         if (empty($SESSION->{self::SESSION_KEY}[$quizid])) {
             return null;
@@ -111,7 +160,7 @@ class manager {
         if ($pending['time'] < time() - self::BASELINE_TTL) {
             return null;
         }
-        return $pending['image'];
+        return [$pending['image'], $pending['descriptor'] ?? null];
     }
 
     /**
@@ -149,10 +198,12 @@ class manager {
         if ((int) $quizattempt->userid !== (int) $USER->id || self::has_baseline($quizattempt->id)) {
             return false;
         }
-        $image = self::take_pending_baseline((int) $quizattempt->quiz);
-        if ($image === null) {
+        $pending = self::take_pending_baseline((int) $quizattempt->quiz);
+        if ($pending === null) {
             return false;
         }
+        [$image, $descriptor] = $pending;
+        $hasface = $descriptor !== null && $descriptor !== 'noface';
 
         $now = time();
         $transaction = $DB->start_delegated_transaction();
@@ -176,7 +227,8 @@ class manager {
             'imagetype' => 'baseline',
             'imagedata' => $image,
             'imagesize' => strlen($image),
-            'processstatus' => 'processed',
+            'processstatus' => $hasface ? 'processed' : 'unverified',
+            'processresult' => $hasface ? json_encode(['descriptor' => json_decode($descriptor), 'time' => $now]) : null,
             'facedetected' => 1,
             'timecreated' => $now,
         ]);

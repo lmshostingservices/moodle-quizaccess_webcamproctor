@@ -91,5 +91,14 @@ function xmldb_quizaccess_webcamproctor_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112700, 'quizaccess', 'webcamproctor');
     }
 
+    // Upgrade to v2.4.0: faces are now compared by a model in the learner's browser. Remove the
+    // outside face-matching service settings so no photo can be sent to another company.
+    if ($oldversion < 2026121800) {
+        foreach (['apiurl', 'apikey', 'processorname'] as $name) {
+            unset_config($name, 'quizaccess_webcamproctor');
+        }
+        upgrade_plugin_savepoint(true, 2026121800, 'quizaccess', 'webcamproctor');
+    }
+
     return true;
 }

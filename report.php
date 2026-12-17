@@ -198,8 +198,6 @@ echo $OUTPUT->heading(get_string('report_heading', $component));
 echo html_writer::tag('p', get_string('report_description', $component));
 if (manager::is_paused()) {
     echo $OUTPUT->notification(get_string('ai_paused_notice', $component), 'warning');
-} else if (manager::get_api() === null) {
-    echo $OUTPUT->notification(get_string('ai_noservice_notice', $component), 'info');
 }
 
 echo html_writer::div(html_writer::link(

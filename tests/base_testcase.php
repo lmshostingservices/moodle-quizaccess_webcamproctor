@@ -104,15 +104,33 @@ abstract class base_testcase extends \advanced_testcase {
     }
 
     /**
+     * A face description like the one the browser sends: 128 numbers.
+     *
+     * Descriptions with the same $person are close; different people are far apart.
+     *
+     * @param int $person Which made-up person.
+     * @param float $noise Small change, as between two photos of the same person.
+     * @return string JSON list.
+     */
+    protected function face(int $person, float $noise = 0.0): string {
+        $values = [];
+        for ($i = 0; $i < local\manager::DESCRIPTOR_LENGTH; $i++) {
+            $values[] = round(0.1 * sin(($i + 1) * ($person + 1)) + ($i % 2 ? $noise : -$noise), 5);
+        }
+        return json_encode($values);
+    }
+
+    /**
      * Give an attempt a baseline, as the preflight form does.
      *
      * @param stdClass $attempt The quiz attempt.
+     * @param string|null $face Face description made in the browser, or null if the model did not run.
      * @return stdClass The proctoring record.
      */
-    protected function add_baseline(stdClass $attempt): stdClass {
+    protected function add_baseline(stdClass $attempt, ?string $face = null): stdClass {
         global $DB;
         $this->setUser($DB->get_record('user', ['id' => $attempt->userid]));
-        local\manager::store_pending_baseline($this->quiz->id, $this->jpeg());
+        local\manager::store_pending_baseline($this->quiz->id, $this->jpeg(), $face);
         local\manager::attach_pending_baseline($attempt);
         return $DB->get_record('quizaccess_webcamproctor_attempts', ['attemptid' => $attempt->id]);
     }

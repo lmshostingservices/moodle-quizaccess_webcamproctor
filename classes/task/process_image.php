@@ -19,7 +19,7 @@ namespace quizaccess_webcamproctor\task;
 use quizaccess_webcamproctor\local\manager;
 
 /**
- * Adhoc task for processing webcam images with face matching.
+ * Compares webcam snapshots with the baseline using face descriptions made in the learner's browser.
  *
  * @package   quizaccess_webcamproctor
  * @copyright 2025 Essay Grader AI
@@ -36,74 +36,88 @@ class process_image extends \core\task\adhoc_task {
     }
 
     /**
-     * Execute the task.
+     * Execute the task. Snapshots are normally checked as soon as they arrive; this task covers
+     * snapshots queued before an upgrade.
      */
     public function execute(): void {
-        global $DB;
-
         $data = $this->get_custom_data();
-
         if (!isset($data->proctorattemptid) || !isset($data->imageid)) {
             mtrace('Missing required data for process_image task');
             return;
         }
+        mtrace($this->process((int) $data->proctorattemptid, (int) $data->imageid));
+    }
 
-        // Get the proctoring attempt.
-        $proctorattempt = $DB->get_record(
-            'quizaccess_webcamproctor_attempts',
-            ['id' => $data->proctorattemptid]
-        );
+    /**
+     * Compare one snapshot with the attempt's baseline, using the face descriptions made by the
+     * face model in the learner's browser. Nothing is sent outside this Moodle site.
+     *
+     * @param int $proctorattemptid The proctoring attempt id.
+     * @param int $imageid The snapshot image id.
+     * @return string What happened, for logs.
+     */
+    public function process(int $proctorattemptid, int $imageid): string {
+        global $DB;
 
+        $proctorattempt = $DB->get_record('quizaccess_webcamproctor_attempts', ['id' => $proctorattemptid]);
         if (!$proctorattempt) {
-            mtrace('Proctoring attempt not found: ' . $data->proctorattemptid);
-            return;
+            return 'Proctoring attempt not found: ' . $proctorattemptid;
         }
-
-        // Get the image to process.
-        $image = $DB->get_record('quizaccess_webcamproctor_images', ['id' => $data->imageid]);
-
-        if (!$image) {
-            mtrace('Image not found: ' . $data->imageid);
-            return;
+        $image = $DB->get_record('quizaccess_webcamproctor_images', ['id' => $imageid]);
+        if (!$image || $image->processstatus !== 'pending') {
+            return 'Image not found or already checked: ' . $imageid;
         }
-
-        // Get the baseline image.
-        $baseline = $DB->get_record(
-            'quizaccess_webcamproctor_images',
-            ['id' => $proctorattempt->baselineimageid]
-        );
-
+        $baseline = $DB->get_record('quizaccess_webcamproctor_images', ['id' => $proctorattempt->baselineimageid]);
         if (!$baseline) {
-            mtrace('Baseline image not found for attempt: ' . $data->proctorattemptid);
             $this->mark_image_error($image->id, 'No baseline image');
-            return;
+            return 'Baseline image not found for attempt: ' . $proctorattemptid;
         }
 
         $settings = $DB->get_record('quizaccess_webcamproctor', ['quizid' => $proctorattempt->quizid]);
         $threshold = $settings ? (int) $settings->sensitivitythreshold : 70;
 
-        // Paused by an administrator, or no service configured: keep the image for people to
-        // review, but do not send it anywhere and do not flag anyone.
-        $api = manager::get_api();
-        if (manager::is_paused() || $api === null) {
-            $reason = manager::is_paused() ? 'paused' : 'noservice';
+        $sent = json_decode((string) $image->processresult, true);
+        $noface = is_array($sent) && ($sent['face'] ?? '') === 'noface';
+        $snapshotdescriptor = is_array($sent) && !empty($sent['descriptor']) ?
+            manager::clean_descriptor(json_encode($sent['descriptor'])) : null;
+        $baselinedescriptor = manager::baseline_descriptor($baseline);
+
+        // Paused by an administrator, or the face model could not run in the learner's browser:
+        // keep the photo for people to review, but do not flag anyone.
+        $reason = null;
+        if (manager::is_paused()) {
+            $reason = 'paused';
+        } else if ($baselinedescriptor === null || (!$noface && $snapshotdescriptor === null)) {
+            $reason = 'nomodel';
+        }
+        if ($reason !== null) {
             $DB->update_record('quizaccess_webcamproctor_images', (object) [
                 'id' => $image->id,
                 'processstatus' => 'unverified',
                 'processresult' => json_encode(['unverified' => $reason, 'time' => time()]),
             ]);
-            mtrace('Image ' . $image->id . ' left unverified (' . $reason . ')');
-            return;
+            return 'Image ' . $image->id . ' left unverified (' . $reason . ')';
         }
 
-        $result = $this->match_faces($api, $baseline->imagedata, $image->imagedata, $threshold);
-        if (!empty($result['error'])) {
-            // A service failure is not evidence against the student: record it and move on.
-            $this->mark_image_error($image->id, $result['error']);
-            mtrace('Face matching failed for image ' . $image->id . ': ' . $result['error']);
-            return;
+        if ($noface) {
+            $distance = null;
+            $confidence = 0;
+        } else {
+            [$distance, $confidence] = manager::compare_descriptors($baselinedescriptor, $snapshotdescriptor);
         }
+        $result = [
+            'match' => !$noface && $confidence >= $threshold,
+            'confidence' => $confidence,
+            'face_detected' => !$noface,
+            'distance' => $distance,
+            'threshold' => $threshold,
+            'service' => 'browser',
+            'model' => manager::MODEL_NAME,
+            'time' => time(),
+            'error' => null,
+        ];
 
+        // Only the score is kept: the snapshot's face description is not needed once compared.
         $DB->update_record('quizaccess_webcamproctor_images', (object) [
             'id' => $image->id,
             'confidence' => $result['confidence'],
@@ -121,61 +135,11 @@ class process_image extends \core\task\adhoc_task {
             );
         }
 
-        if (!$result['match'] || !$result['face_detected']) {
+        if (!$result['match']) {
             $this->flag_attempt($proctorattempt, $image, $result, $settings);
         }
 
-        mtrace('Processed image ' . $image->id . ' with confidence ' . $result['confidence'] . '%');
-    }
-
-    /**
-     * Compare a snapshot with the baseline using the configured face-matching service.
-     *
-     * @param array $api [url, key] of the service.
-     * @param string $baselinedata Baseline image data URI.
-     * @param string $snapshotdata Snapshot image data URI.
-     * @param int $threshold Match threshold percentage.
-     * @return array Result with match, confidence, face_detected, error and service details.
-     */
-    private function match_faces(array $api, string $baselinedata, string $snapshotdata, int $threshold): array {
-        global $CFG;
-        require_once($CFG->libdir . '/filelib.php');
-
-        [$apiurl, $apikey] = $api;
-        $endpoint = rtrim($apiurl, '/') . '/api/face-compare';
-
-        $curl = new \curl();
-        $curl->setHeader(['Content-Type: application/json', 'X-API-Key: ' . $apikey]);
-        $response = $curl->post($endpoint, json_encode([
-            'baseline' => $baselinedata,
-            'snapshot' => $snapshotdata,
-            'threshold' => $threshold,
-        ]), ['CURLOPT_TIMEOUT' => 30]);
-        $httpcode = (int) ($curl->get_info()['http_code'] ?? 0);
-
-        if ($curl->get_errno()) {
-            return ['error' => 'cURL error: ' . $curl->error];
-        }
-        if ($httpcode !== 200) {
-            return ['error' => 'HTTP ' . $httpcode];
-        }
-        $data = json_decode($response, true);
-        if (!is_array($data) || !isset($data['confidence']) || !is_numeric($data['confidence'])) {
-            return ['error' => 'Invalid response'];
-        }
-
-        $confidence = max(0, min(100, (int) $data['confidence']));
-        return [
-            'match' => $confidence >= $threshold,
-            'confidence' => $confidence,
-            'face_detected' => (bool) ($data['face_detected'] ?? true),
-            'threshold' => $threshold,
-            'service' => parse_url($endpoint, PHP_URL_HOST),
-            'model' => isset($data['model']) ? clean_param($data['model'], PARAM_TEXT) : null,
-            'requestid' => isset($data['request_id']) ? clean_param($data['request_id'], PARAM_TEXT) : null,
-            'time' => time(),
-            'error' => null,
-        ];
+        return 'Processed image ' . $image->id . ' with confidence ' . $result['confidence'] . '%';
     }
 
     /**
@@ -245,12 +209,10 @@ class process_image extends \core\task\adhoc_task {
 
         $cm = get_coursemodule_from_instance('quiz', $quiz->id);
         if (!$cm) {
-            mtrace('Course module not found for quiz: ' . $quiz->id);
             return;
         }
         $course = $DB->get_record('course', ['id' => $quiz->course]);
         if (!$course) {
-            mtrace('Course not found: ' . $quiz->course);
             return;
         }
         $context = \context_module::instance($cm->id);

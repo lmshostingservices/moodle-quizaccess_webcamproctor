@@ -68,13 +68,9 @@ class provider implements
             'imagedata' => 'privacy:metadata:images:imagedata',
             'confidence' => 'privacy:metadata:images:confidence',
             'processstatus' => 'privacy:metadata:images:processstatus',
+            'processresult' => 'privacy:metadata:images:processresult',
             'timecreated' => 'privacy:metadata:images:timecreated',
         ], 'privacy:metadata:images');
-
-        $collection->add_external_location_link('facecompare', [
-            'baseline' => 'privacy:metadata:facecompare:baseline',
-            'snapshot' => 'privacy:metadata:facecompare:snapshot',
-        ], 'privacy:metadata:facecompare');
 
         return $collection;
     }

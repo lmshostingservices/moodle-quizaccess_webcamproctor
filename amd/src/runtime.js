@@ -24,9 +24,12 @@
 import Ajax from 'core/ajax';
 import {addNotification} from 'core/notification';
 import {getString} from 'core/str';
+import {describe, load} from 'quizaccess_webcamproctor/facematch';
 
 const SNAPSHOT_WIDTH = 240;
 const SNAPSHOT_HEIGHT = 180;
+const FACE_WIDTH = 320;
+const FACE_HEIGHT = 240;
 const MAX_CAMERA_RETRIES = 3;
 const STATUS_CHECK_DELAY = 15000;
 
@@ -34,6 +37,7 @@ let config = {};
 let stream = null;
 let video = null;
 let canvas = null;
+let facecanvas = null;
 let timer = null;
 let indicator = null;
 let retries = 0;
@@ -68,15 +72,17 @@ const countKey = (key) => (config.snapshotcount === 1 ? key + '_one' : key);
  *
  * @param {String} imagedata The data URI, or an empty string for an event.
  * @param {String} event An event name such as cameralost, or an empty string.
+ * @param {String} face The face description made in this browser, see facematch.describe().
  * @returns {Promise}
  */
-const send = (imagedata, event) => Ajax.call([{
+const send = (imagedata, event, face = '') => Ajax.call([{
     methodname: 'quizaccess_webcamproctor_save_snapshot',
     args: {
         attemptid: config.attemptid,
         imagedata: imagedata,
         imagesize: imagedata.length,
         event: event,
+        face: face,
     },
 }])[0];
 
@@ -136,9 +142,9 @@ const checkStatus = () => {
 };
 
 /**
- * Take and upload one snapshot.
+ * Take one snapshot, describe the face in it here in the browser, and upload both to Moodle.
  */
-const capture = () => {
+const capture = async() => {
     if (!video || !video.videoWidth) {
         return;
     }
@@ -148,11 +154,21 @@ const capture = () => {
     canvas.width = SNAPSHOT_WIDTH;
     canvas.height = SNAPSHOT_HEIGHT;
     canvas.getContext('2d').drawImage(video, 0, 0, SNAPSHOT_WIDTH, SNAPSHOT_HEIGHT);
-    send(canvas.toDataURL('image/jpeg', 0.7), '').then((response) => {
+    const imagedata = canvas.toDataURL('image/jpeg', 0.7);
+    // The same moment at a slightly larger size gives the face model more to work with.
+    facecanvas.width = FACE_WIDTH;
+    facecanvas.height = FACE_HEIGHT;
+    facecanvas.getContext('2d').drawImage(video, 0, 0, FACE_WIDTH, FACE_HEIGHT);
+    const face = await describe(facecanvas);
+    if (held) {
+        return;
+    }
+    send(imagedata, '', face).then((response) => {
         if (response.success) {
             config.snapshotcount++;
             setIndicator(response.flagged ? 'warning' : 'active', countKey('proctoring_active_count'), config.snapshotcount);
-            // The photo is checked in the background: look again once that has had time to finish.
+            // Moodle compares the face straight away; a hold placed by a teacher is picked up a little later.
+            checkStatus();
             setTimeout(checkStatus, STATUS_CHECK_DELAY);
         } else if (response.message === 'onhold') {
             putOnHold();
@@ -255,6 +271,11 @@ export const init = (options) => {
     canvas = document.createElement('canvas');
     canvas.hidden = true;
     document.body.appendChild(canvas);
+    facecanvas = document.createElement('canvas');
+    facecanvas.hidden = true;
+    document.body.appendChild(facecanvas);
+    // Load the face model while the learner reads the first question.
+    load().catch(() => null);
 
     window.addEventListener('pagehide', stop);
     startCamera();

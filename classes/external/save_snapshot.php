@@ -50,6 +50,13 @@ class save_snapshot extends external_api {
             ),
             'imagesize' => new external_value(PARAM_INT, 'Image size in bytes', VALUE_DEFAULT, 0),
             'event' => new external_value(PARAM_ALPHA, 'Optional event instead of an image: cameralost', VALUE_DEFAULT, ''),
+            // Checked by manager::clean_descriptor(): a list of 128 numbers, 'noface' or empty.
+            'face' => new external_value(
+                PARAM_RAW, // Pipeline-ignore: PARAM_RAW — validated face description.
+                'Face description made in the browser: JSON list of 128 numbers, noface, or empty',
+                VALUE_DEFAULT,
+                ''
+            ),
         ]);
     }
 
@@ -60,9 +67,16 @@ class save_snapshot extends external_api {
      * @param string $imagedata The image data URI.
      * @param int $imagesize Image size in bytes, as reported by the browser.
      * @param string $event Optional event name.
+     * @param string $face Face description made in the browser.
      * @return array Result with success status.
      */
-    public static function execute(int $attemptid, string $imagedata, int $imagesize = 0, string $event = ''): array {
+    public static function execute(
+        int $attemptid,
+        string $imagedata,
+        int $imagesize = 0,
+        string $event = '',
+        string $face = ''
+    ): array {
         global $DB, $USER;
 
         $params = self::validate_parameters(self::execute_parameters(), [
@@ -70,6 +84,7 @@ class save_snapshot extends external_api {
             'imagedata' => $imagedata,
             'imagesize' => $imagesize,
             'event' => $event,
+            'face' => $face,
         ]);
 
         $quizattempt = $DB->get_record('quiz_attempts', ['id' => $params['attemptid']]);
@@ -124,6 +139,14 @@ class save_snapshot extends external_api {
             return self::result(false, 'invalidimage');
         }
 
+        $descriptor = manager::clean_descriptor($params['face']);
+        if ($descriptor === 'noface') {
+            $sent = ['face' => 'noface'];
+        } else if ($descriptor !== null) {
+            $sent = ['descriptor' => json_decode($descriptor)];
+        } else {
+            $sent = null;
+        }
         $imageid = $DB->insert_record('quizaccess_webcamproctor_images', (object) [
             'attemptid' => $proctorattempt->id,
             'imagetype' => 'snapshot',
@@ -131,17 +154,18 @@ class save_snapshot extends external_api {
             'imagesize' => strlen($image),
             'facedetected' => 1,
             'processstatus' => 'pending',
+            'processresult' => $sent === null ? null : json_encode($sent),
             'timecreated' => time(),
         ]);
         $DB->execute("UPDATE {quizaccess_webcamproctor_attempts}
                          SET snapshotcount = snapshotcount + 1, timemodified = :now
                        WHERE id = :id", ['now' => time(), 'id' => $proctorattempt->id]);
 
-        $task = new \quizaccess_webcamproctor\task\process_image();
-        $task->set_custom_data(['proctorattemptid' => $proctorattempt->id, 'imageid' => $imageid]);
-        \core\task\manager::queue_adhoc_task($task);
+        // The comparison is quick and needs nothing outside Moodle, so do it now.
+        (new \quizaccess_webcamproctor\task\process_image())->process((int) $proctorattempt->id, (int) $imageid);
+        $status = $DB->get_field('quizaccess_webcamproctor_attempts', 'status', ['id' => $proctorattempt->id]);
 
-        return self::result(true, 'saved', $imageid);
+        return self::result(true, 'saved', $imageid, in_array($status, ['flagged', 'blocked']));
     }
 
     /**

@@ -22,6 +22,7 @@
  */
 
 import {getStrings} from 'core/str';
+import {describe, load, NO_FACE} from 'quizaccess_webcamproctor/facematch';
 
 const PHOTO_WIDTH = 320;
 const PHOTO_HEIGHT = 240;
@@ -38,7 +39,7 @@ let checkTimer = null;
  */
 const loadStrings = async() => {
     const keys = ['camera_on', 'camera_ready', 'camera_dark', 'photo_taken', 'webcam_permission_denied',
-        'webcam_not_available', 'error_no_camera', 'camera_off'];
+        'webcam_not_available', 'error_no_camera', 'camera_off', 'photo_checking', 'photo_noface'];
     const values = await getStrings(keys.map((key) => ({key, component: 'quizaccess_webcamproctor'})));
     keys.forEach((key, index) => {
         strings[key] = values[index];
@@ -62,8 +63,8 @@ const stopCamera = () => {
 /**
  * Whether the current video frame shows a usable picture (not a covered or dark camera).
  *
- * This only checks brightness and detail. It does not try to detect faces or skin, so it treats
- * everyone the same; identity is checked later by the face-matching service and by people.
+ * This only checks brightness and detail, so a covered camera is caught straight away. Whether
+ * the photo shows a face is checked after it is taken, by the face model in this browser.
  *
  * @param {HTMLVideoElement} video The video element.
  * @param {HTMLCanvasElement} canvas A working canvas.
@@ -107,6 +108,7 @@ export const init = async(options) => {
 
     const form = root.closest('form');
     const input = form ? form.querySelector('input[name="webcamproctor_baseline"]') : null;
+    const faceinput = form ? form.querySelector('input[name="webcamproctor_baselineface"]') : null;
     const video = root.querySelector('[data-region="video"]');
     const photo = root.querySelector('[data-region="photo"]');
     const canvas = root.querySelector('[data-region="canvas"]');
@@ -176,15 +178,36 @@ export const init = async(options) => {
     startButton.addEventListener('click', startCamera);
     retakeButton.addEventListener('click', () => {
         input.value = '';
+        if (faceinput) {
+            faceinput.value = '';
+        }
         startCamera();
     });
-    captureButton.addEventListener('click', () => {
+    captureButton.addEventListener('click', async() => {
         canvas.width = PHOTO_WIDTH;
         canvas.height = PHOTO_HEIGHT;
         canvas.getContext('2d').drawImage(video, 0, 0, PHOTO_WIDTH, PHOTO_HEIGHT);
-        input.value = canvas.toDataURL('image/jpeg', 0.8);
+        const dataurl = canvas.toDataURL('image/jpeg', 0.8);
         stopCamera();
-        showPhoto(input.value);
+        showPhoto(dataurl);
+        retakeButton.disabled = true;
+        setStatus('photo_checking');
+        // Describe the face here, in the browser: the photo itself only goes to this Moodle site.
+        const face = await describe(canvas);
+        retakeButton.disabled = false;
+        if (face === NO_FACE) {
+            input.value = '';
+            if (faceinput) {
+                faceinput.value = '';
+            }
+            setStatus('photo_noface');
+            return;
+        }
+        input.value = dataurl;
+        if (faceinput) {
+            faceinput.value = face;
+        }
+        setStatus('photo_taken');
     });
     window.addEventListener('pagehide', stopCamera);
 
@@ -192,4 +215,6 @@ export const init = async(options) => {
     if (input.value) {
         showPhoto(input.value);
     }
+    // Start loading the face model now, so checking the photo is quick.
+    load().catch(() => null);
 };

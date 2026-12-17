@@ -1,3 +1,15 @@
 <?xml version="1.0"?>
 <libraries>
+  <library>
+    <location>lib/faceapi</location>
+    <name>face-api (vladmandic/face-api) with TensorFlow.js and its pretrained face models</name>
+    <description>Face detection, landmarks and face descriptors that run in the learner's browser, so webcam photos are compared without leaving the Moodle site.</description>
+    <version>1.7.15</version>
+    <license>MIT</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/vladmandic/face-api</repository>
+    <copyrights>
+      <copyright>Vladimir Mandic</copyright>
+    </copyrights>
+  </library>
 </libraries>

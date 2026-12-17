@@ -2,6 +2,15 @@
 
 All notable changes to this plugin will be documented in this file.
 
+## 2.4.0 - 2026-12-18
+
+- Faces are now compared by a face model built into the plugin, which runs in the learner's browser. Webcam photos are only ever sent to your own Moodle site, never to another company.
+- The outside face-matching service settings (service URL, API key and service name) are removed, and any saved values are deleted on upgrade.
+- The baseline photo is checked for a face as soon as it is taken. If no face can be seen, the learner is asked to take it again.
+- A snapshot is checked the moment it arrives, so a hold now starts within seconds instead of waiting for the next cron run.
+- If the face model cannot run on a learner's device, photos are kept for staff as "not checked by AI" and nobody is flagged automatically.
+- Upgrade note: the plugin ZIP is about 8 MB larger because it includes the face model.
+
 ## 2.3.4 - 2026-12-17
 
 - Proctoring report: the Snapshots column shows the number on its own, and Lowest match shows just the percentage (no more "1 snapshots" or a repeated "Match confidence" label in every row).

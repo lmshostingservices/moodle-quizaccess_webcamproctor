@@ -113,7 +113,6 @@ class quizaccess_webcamproctor extends access_rule_base {
         $a = (object) [
             'interval' => $interval >= 60 ? get_string('numminutes', '', round($interval / 60, 1)) :
                 get_string('numseconds', '', $interval),
-            'processor' => s(manager::get_processor_name()),
             'retention' => $retention > 0 ? get_string('numdays', '', $retention) :
                 get_string('retention_never_short', 'quizaccess_webcamproctor'),
         ];
@@ -143,6 +142,9 @@ class quizaccess_webcamproctor extends access_rule_base {
 
         $mform->addElement('hidden', 'webcamproctor_baseline', '');
         $mform->setType('webcamproctor_baseline', PARAM_RAW_TRIMMED); // Pipeline-ignore: PARAM_RAW — validated data URI.
+        $mform->addElement('hidden', 'webcamproctor_baselineface', '');
+        // Pipeline-ignore: PARAM_RAW — validated by manager::clean_descriptor().
+        $mform->setType('webcamproctor_baselineface', PARAM_RAW_TRIMMED);
 
         $mform->addElement(
             'checkbox',
@@ -175,8 +177,13 @@ class quizaccess_webcamproctor extends access_rule_base {
             $errors['webcamproctor_camera'] = get_string('baseline_required', 'quizaccess_webcamproctor');
         }
 
+        $descriptor = manager::clean_descriptor((string) ($data['webcamproctor_baselineface'] ?? ''));
+        if ($descriptor === 'noface' && !isset($errors['webcamproctor_camera'])) {
+            $errors['webcamproctor_camera'] = get_string('photo_noface', 'quizaccess_webcamproctor');
+        }
+
         if (empty($errors)) {
-            manager::store_pending_baseline((int) $this->quiz->id, $image);
+            manager::store_pending_baseline((int) $this->quiz->id, $image, $descriptor);
         }
         return $errors;
     }
