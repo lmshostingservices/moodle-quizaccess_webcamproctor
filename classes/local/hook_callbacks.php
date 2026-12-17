@@ -54,7 +54,7 @@ class hook_callbacks {
         }
         $cmid = optional_param('cmid', 0, PARAM_INT);
         $url = $cmid ? new \moodle_url('/mod/quiz/view.php', ['id' => $cmid]) : new \moodle_url('/my/');
-        redirect($url, get_string('submission_blocked', 'quizaccess_webcamproctor'), null,
-            \core\output\notification::NOTIFY_WARNING);
+        $message = get_string('submission_blocked', 'quizaccess_webcamproctor');
+        redirect($url, $message, null, \core\output\notification::NOTIFY_WARNING);
     }
 }
